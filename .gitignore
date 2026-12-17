@@ -1,2 +1,33 @@
 venv/
 
+# Python and test caches
+__pycache__/
+*.py[cod]
+cache/
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.cache
+
+# SQLite databases
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+
+# Uploaded images
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.bmp
+*.tif
+*.tiff
+*.svg
+media/item_images/*
+!media/item_images/.gitkeep
+
