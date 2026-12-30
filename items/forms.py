@@ -1,6 +1,7 @@
 import os
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
+from django.utils import timezone
 from .models import Item,Category,ItemImage
 
 class ItemForm(forms.ModelForm):
@@ -12,6 +13,10 @@ class ItemForm(forms.ModelForm):
             "date": forms.DateInput(attrs={"type": "date"}),
             "description": forms.Textarea(attrs={"style": "resize:None;", "rows":4})
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["date"].widget.attrs["max"] = timezone.localdate().isoformat()
 
 # form validation for items
     def clean_title(self):
@@ -52,6 +57,14 @@ class ItemForm(forms.ModelForm):
             raise forms.ValidationError("specific location name must be longer")
 
         return specific_location
+
+    def clean_date(self):
+        date = self.cleaned_data.get("date")
+
+        if date and date > timezone.localdate():
+            raise forms.ValidationError("date cannot be in the future")
+
+        return date
 
 
 class CategoryForm(forms.ModelForm):
