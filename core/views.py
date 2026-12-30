@@ -31,8 +31,16 @@ def dashboard(request):
         found_items = found_items.filter(search_filter)
         lost_items = lost_items.filter(search_filter)
 
-    found_items = found_items.prefetch_related("images").order_by("-date")
-    lost_items = lost_items.prefetch_related("images").order_by("-date")
+    found_items = (
+        found_items.select_related("category")
+        .prefetch_related("images")
+        .order_by("-date")
+    )
+    lost_items = (
+        lost_items.select_related("category")
+        .prefetch_related("images")
+        .order_by("-date")
+    )
 
     return render(request, "core/dashboard.html", {
         "found_items": found_items,
@@ -41,8 +49,8 @@ def dashboard(request):
     })
 
 
-@user_only
 @login_required
+@user_only
 def user_page(request, username, userid):
     verify_username = request.user.username
     verify_userid = request.user.id

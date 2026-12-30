@@ -1,5 +1,4 @@
-from django.http import HttpResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views import View
 from .forms import ItemForm, ItemImageForm
@@ -11,7 +10,7 @@ class FoundItemView(LoginRequiredMixin, View):
 
     def get(self, request):
         formitem = ItemForm()
-        formimage = ItemImageForm()
+        formimage = ItemImageForm(require_image=True)
         return render(
             request,
             "core/dashboard.html",
@@ -20,7 +19,7 @@ class FoundItemView(LoginRequiredMixin, View):
 
     def post(self, request):
         formitem = ItemForm(request.POST)
-        formimage = ItemImageForm(request.POST, request.FILES)
+        formimage = ItemImageForm(request.POST, request.FILES, require_image=True)
 
         if formitem.is_valid() and formimage.is_valid():
             item_data = formitem.save(commit=False)
@@ -32,7 +31,6 @@ class FoundItemView(LoginRequiredMixin, View):
 
             item_data.save()
             image_data.save()
-            # print("data saved")
             return redirect("dashboard_page")
         return render(
             request,
@@ -57,25 +55,16 @@ class LostItemView(LoginRequiredMixin, View):
         formitem = ItemForm(request.POST)
         formimage = ItemImageForm(request.POST, request.FILES)
 
-        if formitem.is_valid():
+        if formitem.is_valid() and formimage.is_valid():
             item_data = formitem.save(commit=False)
             item_data.user = request.user
             item_data.type = "lost"
+            item_data.save()
 
-            if "image" in request.FILES:
-                if formimage.is_valid():
-                    image_data = formimage.save(commit=False)
-                    image_data.item = item_data
-                    item_data.save()
-                    image_data.save()
-                else:
-                    return render(
-                        request,
-                        "core/dashboard.html",
-                        {"report_lost_form": formitem, "image_form": formimage},
-                    )
-            else:
-                item_data.save()
+            if formimage.cleaned_data.get("image"):
+                image_data = formimage.save(commit=False)
+                image_data.item = item_data
+                image_data.save()
 
             return redirect("dashboard_page")
         return render(
@@ -89,85 +78,45 @@ class EditItem(LoginRequiredMixin, View):
     """logic to handle editing items and images"""
 
     def get(self, request, item_id):
-        user_id = request.user.id
-        item = Item.objects.get(user=user_id, id=item_id)
+        item = get_object_or_404(Item, id=item_id, user=request.user)
+        item_image = ItemImage.objects.filter(item=item).first()
 
-        if item:
-            formitem = ItemForm(instance=item)
+        formitem = ItemForm(instance=item)
+        formimage = ItemImageForm(
+            instance=item_image,
+            require_image=(item.type == "found"),
+        )
 
-            try:
-                item_image = ItemImage.objects.get(item=item.id)
-                formimage = ItemImageForm(instance=item_image)
-            except:
-                formimage = ItemImageForm()
-
-            return render(
-                request,
-                "core/dashboard.html",
-                {"edit_item_form": formitem, "image_form": formimage, "item": item},
-            )
-
-        return redirect("dashboard_page")
+        return render(
+            request,
+            "core/dashboard.html",
+            {"edit_item_form": formitem, "image_form": formimage, "item": item},
+        )
 
     def post(self, request, item_id):
-        item = Item.objects.get(id=item_id)
+        item = get_object_or_404(Item, id=item_id, user=request.user)
+        existing_image = ItemImage.objects.filter(item=item).first()
 
-        # editing found items
-        if item.type == "found":
-            image = ItemImage.objects.get(item=item_id)
-            formitem = ItemForm(request.POST, instance=item)
-            formimage = ItemImageForm(request.POST, request.FILES, instance=image)
+        formitem = ItemForm(request.POST, instance=item)
+        formimage = ItemImageForm(
+            request.POST,
+            request.FILES,
+            instance=existing_image,
+            require_image=(item.type == "found"),
+        )
 
-            if formitem.is_valid() and formimage.is_valid():
-                item_data = formitem.save(commit=False)
-                item_data.user = request.user
+        if formitem.is_valid() and formimage.is_valid():
+            item_data = formitem.save()
 
-                image_data = formimage.save(commit=False)
-                image_data.item = item_data
+            if "image" in formimage.changed_data:
+                if formimage.cleaned_data.get("image"):
+                    image_data = formimage.save(commit=False)
+                    image_data.item = item_data
+                    image_data.save()
+                elif existing_image:
+                    existing_image.delete()
 
-                item_data.save()
-                image_data.save()
-
-                return redirect("dashboard_page")
-
-        # editing lost items
-        # save method and "signal"
-        else:
-            formitem = ItemForm(request.POST, instance=item)
-            formimage = ItemImageForm()
-
-            if formitem.is_valid():
-                item_data = formitem.save(commit=False)
-                item_data.user = request.user
-
-                if "image" in request.FILES:
-                    try:
-                        image = ItemImage.objects.get(item=item_id)
-                        formimage = ItemImageForm(
-                            request.POST, request.FILES, instance=image
-                        )
-                    except:
-                        formimage = ItemImageForm(request.POST, request.FILES)
-
-                    if formimage.is_valid():
-                        image_data = formimage.save(commit=False)
-                        image_data.item = item_data
-                        item_data.save()
-                        image_data.save()
-                    else:
-                        return render(
-                            request,
-                            "core/dashboard.html",
-                            {
-                                "edit_item_form": formitem,
-                                "image_form": formimage,
-                                "item": item,
-                            },
-                        )
-                else:
-                    item_data.save()
-
-                return redirect("dashboard_page")
+            return redirect("dashboard_page")
 
         return render(
             request,
@@ -179,12 +128,7 @@ class EditItem(LoginRequiredMixin, View):
 class DeleteItem(LoginRequiredMixin, View):
     """logic to handle deleting items"""
 
-    def get(self, request, item_id):
-        verify_user = request.user
-        item = Item.objects.get(id=item_id)
-
-        if item.user.id == verify_user.id:
-            item.delete()
-            # return redirect("user_page")
-
+    def post(self, request, item_id):
+        item = get_object_or_404(Item, id=item_id, user=request.user)
+        item.delete()
         return redirect("dashboard_page")
