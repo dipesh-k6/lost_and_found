@@ -28,6 +28,7 @@ cache/
 *.tif
 *.tiff
 *.svg
+
 media/item_images/*
 !media/item_images/.gitkeep
-
+media/claim_proofs/*

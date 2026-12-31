@@ -24,6 +24,8 @@ urlpatterns = [
     path('', include("core.urls")),
     path('auth/', include("authentication.urls")),
     path('items/', include("items.urls")),
+    path('claims/', include("claims.urls")),
+    path('chat/', include("chat.urls")),
 ]
 
 if settings.DEBUG:
