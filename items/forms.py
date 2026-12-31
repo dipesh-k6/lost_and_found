@@ -2,7 +2,7 @@ import os
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.utils import timezone
-from .models import Item,Category,ItemImage
+from .models import Item, Category, CategorySuggestion, ItemImage
 
 class ItemForm(forms.ModelForm):
     class Meta:
@@ -80,6 +80,35 @@ class CategoryForm(forms.ModelForm):
             raise forms.ValidationError("category name must be longer")
 
         return name.title()
+
+
+class CategorySuggestionForm(forms.ModelForm):
+    class Meta:
+        model = CategorySuggestion
+        fields = ["name", "reason"]
+        widgets = {
+            "name": forms.TextInput(attrs={"placeholder": "e.g., Musical Instruments"}),
+            "reason": forms.Textarea(
+                attrs={
+                    "rows": 3,
+                    "style": "resize:none;",
+                    "placeholder": "Optional note explaining why this category is helpful...",
+                }
+            ),
+        }
+
+    def clean_name(self):
+        name = (self.cleaned_data.get("name") or "").strip().title()
+        if len(name) < 2:
+            raise forms.ValidationError("Category name must be at least 2 characters.")
+        if Category.objects.filter(name__iexact=name).exists():
+            raise forms.ValidationError(f'The category "{name}" already exists.')
+        if CategorySuggestion.objects.filter(name__iexact=name, status="pending").exists():
+            raise forms.ValidationError(f'"{name}" is already pending admin review.')
+        return name
+
+    def clean_reason(self):
+        return (self.cleaned_data.get("reason") or "").strip()
 
 class ItemImageForm(forms.ModelForm):
     image = forms.ImageField(required=False)

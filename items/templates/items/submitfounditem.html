@@ -3,5 +3,8 @@
     {% csrf_token %}
     {{ submit_found_form|crispy }}
     {{ image_form|crispy }}
+    <p class="small text-muted mt-2 mb-0">
+        Don't see your category? <a href="{% url 'suggest_category_page' %}">Suggest a new category</a>.
+    </p>
     <button type="submit" class="btn btn-success fw-semibold w-100 mt-3">Submit Item</button>
 </form>

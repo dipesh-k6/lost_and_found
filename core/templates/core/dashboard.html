@@ -16,20 +16,71 @@
 <!-- items display -->
 {% else %}
 <div class="container">
-  <!-- query result -->
-  {% if query %}
-  <div class="alert alert-secondary">
-    Showing results for: <strong>{{ query }}</strong>
-  </div>
-  {% endif %}
+  <!-- Filters -->
+  <form method="get" action="{% url 'dashboard_page' %}" class="card card-body shadow-sm mb-4 py-3">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1" for="filterQ">Search</label>
+        <input id="filterQ" type="search" name="q" value="{{ query|default:'' }}"
+               class="form-control form-control-sm" placeholder="Title, city, description...">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1" for="filterType">Type</label>
+        <select id="filterType" name="type" class="form-select form-select-sm">
+          <option value="">All</option>
+          <option value="found" {% if selected_type == "found" %}selected{% endif %}>Found</option>
+          <option value="lost" {% if selected_type == "lost" %}selected{% endif %}>Lost</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1" for="filterCategory">Category</label>
+        <select id="filterCategory" name="category" class="form-select form-select-sm">
+          <option value="">All categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>
+              {{ cat.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small text-muted mb-1" for="filterDistrict">District</label>
+        <select id="filterDistrict" name="district" class="form-select form-select-sm">
+          <option value="">All districts</option>
+          {% for d in districts %}
+            <option value="{{ d }}" {% if selected_district|lower == d|lower %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <label class="form-label small text-muted mb-1" for="filterFrom">From</label>
+        <input id="filterFrom" type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-6 col-md-1">
+        <label class="form-label small text-muted mb-1" for="filterTo">To</label>
+        <input id="filterTo" type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-6 col-md-1 d-flex gap-1">
+        <button type="submit" class="btn btn-warning btn-sm fw-semibold flex-grow-1">Apply</button>
+      </div>
+    </div>
+    {% if has_active_filters %}
+      <div class="mt-2 d-flex justify-content-between align-items-center">
+        <span class="small text-muted">
+          {% if query %}Search: <strong>{{ query }}</strong>{% else %}Filters applied{% endif %}
+        </span>
+        <a href="{% url 'dashboard_page' %}" class="small text-decoration-none">
+          <i class="bi bi-x-circle me-1"></i>Clear filters
+        </a>
+      </div>
+    {% endif %}
+  </form>
 
   <!-- found items -->
+  {% if show_found %}
   <section class="mb-5">
     <div class="d-flex align-items-center mb-3">
-      <h2 class="h4 mb-0">
-        <!-- <i class="bi bi-check-circle text-success me-2"></i> -->
-         Found Items
-      </h2>
+      <h2 class="h4 mb-0">Found Items</h2>
       <span class="badge text-bg-success ms-2">{{ found_items|length }}</span>
     </div>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
@@ -38,20 +89,19 @@
       {% empty %}
       <div class="col-12">
         <div class="alert alert-light border mb-0">
-          No found items submitted yet.
+          {% if has_active_filters %}No found items match your filters.{% else %}No found items submitted yet.{% endif %}
         </div>
       </div>
       {% endfor %}
     </div>
   </section>
+  {% endif %}
 
   <!-- lost items -->
+  {% if show_lost %}
   <section class="mb-5">
     <div class="d-flex align-items-center mb-3">
-      <h2 class="h4 mb-0">
-        <!-- <i class="bi bi-exclamation-circle text-danger me-2"></i> -->
-        Lost Items
-      </h2>
+      <h2 class="h4 mb-0">Lost Items</h2>
       <span class="badge text-bg-danger ms-2">{{ lost_items|length }}</span>
     </div>
     <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
@@ -60,12 +110,13 @@
       {% empty %}
       <div class="col-12">
         <div class="alert alert-light border mb-0">
-          No lost items reported yet.
+          {% if has_active_filters %}No lost items match your filters.{% else %}No lost items reported yet.{% endif %}
         </div>
       </div>
       {% endfor %}
     </div>
   </section>
+  {% endif %}
 </div>
 
 {% endif %} {% endblock %}

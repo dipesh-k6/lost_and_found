@@ -52,3 +52,37 @@ class ItemImage(DateTimeModel):
     def __str__(self):
         return self.item.title
 
+
+class CategorySuggestion(DateTimeModel):
+    """User-submitted category suggestion awaiting admin review."""
+
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+    ]
+
+    name = models.CharField(max_length=25)
+    reason = models.CharField(max_length=200, blank=True)
+    suggested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="category_suggestions",
+    )
+    status = models.CharField(
+        max_length=12, choices=STATUS_CHOICES, default="pending"
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_category_suggestions",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} ({self.status})"
+

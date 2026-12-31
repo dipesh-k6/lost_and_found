@@ -1,0 +1,65 @@
+{% extends 'core_base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Suggest Category | Lost &amp; Found{% endblock %}
+
+{% block content %}
+<div class="container py-2" style="max-width: 720px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Suggest a Category</h1>
+      <p class="text-muted small mb-0">
+        Don't see the right category for your item? Submit a suggestion for admin review.
+      </p>
+    </div>
+    {% if user.is_staff %}
+      <a href="{% url 'review_category_suggestions_page' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-check2-square me-1"></i>Review Suggestions{% if pending_suggestions_count %} ({{ pending_suggestions_count }}){% endif %}
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-body p-4">
+      <form method="POST" novalidate>
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button type="submit" class="btn btn-warning fw-semibold mt-2">
+          <i class="bi bi-send me-1"></i>Submit Suggestion
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <section>
+    <h2 class="h5 mb-3">
+      My Suggestions
+      <span class="badge text-bg-secondary ms-1">{{ suggestions|length }}</span>
+    </h2>
+    <div class="list-group shadow-sm">
+      {% for s in suggestions %}
+        <div class="list-group-item d-flex justify-content-between align-items-start gap-3">
+          <div>
+            <div class="fw-semibold">{{ s.name }}</div>
+            {% if s.reason %}
+              <div class="small text-muted">{{ s.reason }}</div>
+            {% endif %}
+            <div class="small text-muted">{{ s.created_at|date:"M d, Y H:i" }}</div>
+          </div>
+          {% if s.status == "approved" %}
+            <span class="badge text-bg-success">Approved</span>
+          {% elif s.status == "rejected" %}
+            <span class="badge text-bg-danger">Rejected</span>
+          {% else %}
+            <span class="badge text-bg-warning">Pending</span>
+          {% endif %}
+        </div>
+      {% empty %}
+        <div class="list-group-item text-muted small">
+          You haven't submitted any category suggestions yet.
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

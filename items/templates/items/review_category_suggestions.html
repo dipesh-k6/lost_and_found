@@ -1,0 +1,101 @@
+{% extends 'core_base.html' %}
+
+{% block title %}Review Category Suggestions | Lost &amp; Found{% endblock %}
+
+{% block content %}
+<div class="container py-2" style="max-width: 820px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Review Category Suggestions</h1>
+      <p class="text-muted small mb-0">
+        Approve suggestions to add them as active categories, or reject duplicates/invalid ones.
+      </p>
+    </div>
+    <a href="{% url 'admin:items_category_changelist' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-sliders me-1"></i>Manage Categories
+    </a>
+  </div>
+
+  <!-- Pending Suggestions -->
+  <section class="mb-5">
+    <h2 class="h5 mb-3">
+      Pending Review
+      <span class="badge text-bg-warning ms-1">{{ pending_suggestions|length }}</span>
+    </h2>
+
+    <div class="list-group shadow-sm">
+      {% for s in pending_suggestions %}
+        <div class="list-group-item py-3 d-flex flex-wrap justify-content-between align-items-start gap-3">
+          <div>
+            <div class="fw-bold fs-6">{{ s.name }}</div>
+            {% if s.reason %}
+              <p class="small mb-1">{{ s.reason }}</p>
+            {% endif %}
+            <div class="small text-muted">
+              Suggested by <strong>{{ s.suggested_by.username }}</strong>
+              &middot; {{ s.created_at|date:"M d, Y H:i" }}
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <form method="POST" action="{% url 'act_category_suggestion' s.id %}" class="m-0">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="approve">
+              <button type="submit" class="btn btn-success btn-sm">
+                <i class="bi bi-check-lg me-1"></i>Approve
+              </button>
+            </form>
+            <form method="POST" action="{% url 'act_category_suggestion' s.id %}" class="m-0"
+                  onsubmit="return confirm('Reject category suggestion &quot;{{ s.name }}&quot;?');">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="reject">
+              <button type="submit" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-x-lg me-1"></i>Reject
+              </button>
+            </form>
+          </div>
+        </div>
+      {% empty %}
+        <div class="list-group-item text-muted small py-4 text-center">
+          No pending category suggestions right now.
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Reviewed History (Collapsible) -->
+  {% if reviewed_suggestions %}
+    <section class="mb-4">
+      <button class="btn btn-outline-secondary btn-sm" type="button"
+              data-bs-toggle="collapse" data-bs-target="#reviewedSuggestions"
+              aria-expanded="false" aria-controls="reviewedSuggestions">
+        <i class="bi bi-clock-history me-1"></i>Past Decisions ({{ reviewed_suggestions|length }})
+      </button>
+
+      <div class="collapse mt-3" id="reviewedSuggestions">
+        <div class="list-group shadow-sm">
+          {% for s in reviewed_suggestions %}
+            <div class="list-group-item py-2 d-flex justify-content-between align-items-center gap-3 opacity-75">
+              <div>
+                <div class="fw-semibold">{{ s.name }}</div>
+                <div class="small text-muted">
+                  By {{ s.suggested_by.username }}
+                  {% if s.reviewed_by %}
+                    &middot; Reviewed by <strong>{{ s.reviewed_by.username }}</strong>
+                  {% endif %}
+                  &middot; {{ s.updated_at|date:"M d, Y H:i" }}
+                </div>
+              </div>
+              {% if s.status == "approved" %}
+                <span class="badge text-bg-success">Approved</span>
+              {% else %}
+                <span class="badge text-bg-danger">Rejected</span>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
